@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { RobotTable } from "./components/RobotTable";
 import type { FleetSource } from "./fleet-source";
+import { FleetMap } from "./map/FleetMap";
 import { connectFleet } from "./store/connect-fleet";
 import { useFleet } from "./store/fleet-store";
 
@@ -17,6 +18,9 @@ export function App({ source }: { source: FleetSource }) {
       <p className="mb-4 text-slate-400">
         Connection: {connection} · {robotCount} robots
       </p>
+      <div className="mb-6 h-[60vh] overflow-hidden rounded-lg border border-slate-800">
+        <FleetMap />
+      </div>
       <RobotTable />
     </main>
   );

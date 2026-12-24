@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@fleet/shared": "workspace:*",
+    "@fleet/simulator": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.1"
