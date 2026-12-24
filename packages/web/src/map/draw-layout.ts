@@ -43,6 +43,14 @@ export function drawLayout(ctx: CanvasRenderingContext2D, layout: WarehouseLayou
       ctx.strokeStyle = MAP_COLORS.bay;
       ctx.strokeRect(w.x - BAY_SIZE / 2, w.y - BAY_SIZE / 2, BAY_SIZE, BAY_SIZE);
     } else if (w.kind === "dock") {
+      // Filled first so the access lane's rounded end doesn't show inside the box.
+      ctx.fillStyle = MAP_COLORS.floor;
+      ctx.fillRect(
+        w.x - DOCK_SIZE.width / 2,
+        w.y - DOCK_SIZE.height / 2,
+        DOCK_SIZE.width,
+        DOCK_SIZE.height,
+      );
       ctx.strokeStyle = MAP_COLORS.dock;
       ctx.strokeRect(
         w.x - DOCK_SIZE.width / 2,

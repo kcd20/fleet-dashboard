@@ -1,10 +1,12 @@
 import type { WarehouseLayout } from "@fleet/shared";
 import type { FleetState } from "../store/fleet-store";
-import { fitCamera } from "./camera";
-import type { Camera, Size } from "./camera";
+import { clampToView, fitCamera, panBy, zoomAt, zoomLimits } from "./camera";
+import type { Camera, Size, ZoomLimits } from "./camera";
 import { MAP_COLORS } from "./colors";
 import { drawLayout } from "./draw-layout";
 import { drawRobots } from "./draw-robots";
+import { attachViewInput } from "./interaction";
+import type { ViewControl } from "./interaction";
 import { MotionTracker } from "./motion";
 
 export interface MapRendererOptions {
@@ -14,6 +16,8 @@ export interface MapRendererOptions {
 }
 
 export interface MapRenderer {
+  /** Fit the whole warehouse in view again. */
+  resetView(): void;
   destroy(): void;
 }
 
@@ -33,6 +37,10 @@ export function createMapRenderer(
   let view: Size = { width: 0, height: 0 };
   let dpr = 1;
   let camera: Camera = fitCamera(layout, { width: 1, height: 1 });
+  let limits: ZoomLimits = zoomLimits(camera);
+  // Until the user pans or zooms, keep the floor fitted as the view resizes;
+  // afterwards, keep their view (just clamped so the floor stays visible).
+  let userMoved = false;
 
   // Size the backing store in device pixels so lines and text are sharp on
   // high-DPI screens, while layout and the camera work in CSS pixels.
@@ -42,8 +50,24 @@ export function createMapRenderer(
     view = { width: rect.width, height: rect.height };
     canvas.width = Math.max(1, Math.round(rect.width * dpr));
     canvas.height = Math.max(1, Math.round(rect.height * dpr));
-    camera = fitCamera(layout, view);
+    const fitted = fitCamera(layout, view);
+    limits = zoomLimits(fitted);
+    camera = userMoved ? clampToView(camera, layout, view) : fitted;
   };
+
+  const moveCamera = (next: Camera) => {
+    camera = clampToView(next, layout, view);
+    userMoved = true;
+  };
+  const control: ViewControl = {
+    pan: (dx, dy) => moveCamera(panBy(camera, dx, dy)),
+    zoom: (anchor, factor) => moveCamera(zoomAt(camera, anchor, factor, limits)),
+    reset: () => {
+      userMoved = false;
+      camera = fitCamera(layout, view);
+    },
+  };
+  const detachInput = attachViewInput(canvas, control);
 
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -72,9 +96,11 @@ export function createMapRenderer(
   frame = requestAnimationFrame(draw);
 
   return {
+    resetView: () => control.reset(),
     destroy() {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      detachInput();
     },
   };
 }
