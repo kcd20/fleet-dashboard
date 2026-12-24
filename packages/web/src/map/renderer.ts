@@ -1,18 +1,37 @@
 import type { WarehouseLayout } from "@fleet/shared";
 import type { FleetState } from "../store/fleet-store";
-import { clampToView, fitCamera, panBy, zoomAt, zoomLimits } from "./camera";
-import type { Camera, Size, ZoomLimits } from "./camera";
+import {
+  clampToView,
+  fitCamera,
+  panBy,
+  screenToWorld,
+  worldToScreen,
+  zoomAt,
+  zoomLimits,
+} from "./camera";
+import type { Camera, Point, Size, ZoomLimits } from "./camera";
 import { MAP_COLORS } from "./colors";
 import { drawLayout } from "./draw-layout";
-import { drawRobots } from "./draw-robots";
+import { drawRobots, drawSelection, robotRadius } from "./draw-robots";
+import { hitTest } from "./hit-test";
 import { attachViewInput } from "./interaction";
 import type { ViewControl } from "./interaction";
 import { MotionTracker } from "./motion";
+import type { DrawnRobot } from "./motion";
+import { createTooltip } from "./tooltip";
+
+/** Robots are small; anything within this many CSS px of one counts as a hit. */
+const MIN_HIT_RADIUS_PX = 10;
 
 export interface MapRendererOptions {
   layout: WarehouseLayout;
   /** Called every frame. Reads the store directly, so robot movement never touches React. */
   getState: () => Pick<FleetState, "robots" | "clockOffset">;
+  /** Read every frame, like getState. */
+  getSelectedId: () => string | null;
+  onSelect: (id: string | null) => void;
+  /** An element the renderer positions and fills as the hover tooltip. */
+  tooltip: HTMLElement;
 }
 
 export interface MapRenderer {
@@ -28,7 +47,7 @@ export interface MapRenderer {
  */
 export function createMapRenderer(
   canvas: HTMLCanvasElement,
-  { layout, getState }: MapRendererOptions,
+  { layout, getState, getSelectedId, onSelect, tooltip: tooltipEl }: MapRendererOptions,
 ): MapRenderer {
   // alpha: false lets the browser skip compositing the canvas with the page behind it.
   const ctx = canvas.getContext("2d", { alpha: false });
@@ -41,6 +60,9 @@ export function createMapRenderer(
   // Until the user pans or zooms, keep the floor fitted as the view resizes;
   // afterwards, keep their view (just clamped so the floor stays visible).
   let userMoved = false;
+  let pointer: Point | null = null;
+  /** What was drawn last frame, so clicks hit what the user actually sees. */
+  let drawn: DrawnRobot[] = [];
 
   // Size the backing store in device pixels so lines and text are sharp on
   // high-DPI screens, while layout and the camera work in CSS pixels.
@@ -59,6 +81,13 @@ export function createMapRenderer(
     camera = clampToView(next, layout, view);
     userMoved = true;
   };
+  const robotAt = (at: Point) =>
+    hitTest(
+      drawn,
+      screenToWorld(camera, at),
+      Math.max(robotRadius(1 / camera.scale), MIN_HIT_RADIUS_PX / camera.scale),
+    );
+
   const control: ViewControl = {
     pan: (dx, dy) => moveCamera(panBy(camera, dx, dy)),
     zoom: (anchor, factor) => moveCamera(zoomAt(camera, anchor, factor, limits)),
@@ -66,7 +95,14 @@ export function createMapRenderer(
       userMoved = false;
       camera = fitCamera(layout, view);
     },
+    // Clicking empty floor clears the selection.
+    click: (at) => onSelect(robotAt(at)?.id ?? null),
+    hover: (at) => {
+      pointer = at;
+    },
+    clearSelection: () => onSelect(null),
   };
+  const tooltip = createTooltip(tooltipEl);
   const detachInput = attachViewInput(canvas, control);
 
   const observer = new ResizeObserver(resize);
@@ -89,7 +125,23 @@ export function createMapRenderer(
     const px = 1 / camera.scale;
     drawLayout(ctx, layout, px);
     const { robots, clockOffset } = getState();
-    drawRobots(ctx, motion.update(robots, clockOffset, animNow, Date.now()), px);
+    drawn = motion.update(robots, clockOffset, animNow, Date.now());
+    drawRobots(ctx, drawn, px);
+
+    const selectedId = getSelectedId();
+    const selected = selectedId === null ? undefined : drawn.find((r) => r.id === selectedId);
+    if (selected) drawSelection(ctx, selected, px);
+
+    // Re-checked every frame: robots move under a still cursor.
+    const hovered = pointer ? robotAt(pointer) : null;
+    const cursor = hovered ? "pointer" : canvas.style.cursor === "grabbing" ? "grabbing" : "";
+    if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+    tooltip.update(
+      hovered ? (robots.get(hovered.id) ?? null) : null,
+      hovered ? worldToScreen(camera, hovered) : { x: 0, y: 0 },
+      view,
+      hovered?.stale ?? false,
+    );
 
     frame = requestAnimationFrame(draw);
   };

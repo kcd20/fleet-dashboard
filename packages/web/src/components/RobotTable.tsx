@@ -1,6 +1,7 @@
 import type { RobotState } from "@fleet/shared";
 import { memo } from "react";
 import type { ReactNode } from "react";
+import { useSelection } from "../store/selection-store";
 import { isStale, msSinceSeen } from "../store/stale";
 import { useThrottledFleet } from "../store/use-throttled-fleet";
 import { formatHeading, formatNumber, formatSeen } from "./format";
@@ -11,6 +12,9 @@ import { formatHeading, formatNumber, formatSeen } from "./format";
 export function RobotTable() {
   const robots = useThrottledFleet((s) => s.robots);
   const clockOffset = useThrottledFleet((s) => s.clockOffset);
+  // Not throttled: selection changes on clicks, and should show immediately.
+  const selectedId = useSelection((s) => s.selectedId);
+  const select = useSelection((s) => s.select);
   // Re-read on every (throttled) render; the table already updates ~4×/s.
   // eslint-disable-next-line react-hooks/purity -- a render-time clock is intended here
   const now = Date.now();
@@ -38,6 +42,8 @@ export function RobotTable() {
             // Rounded to whole seconds so a row only re-renders when the text would change.
             seen={formatSeen(Math.floor(msSinceSeen(robot, clockOffset, now) / 1000) * 1000)}
             stale={isStale(robot, clockOffset, now)}
+            selected={robot.id === selectedId}
+            onSelect={select}
           />
         ))}
       </tbody>
@@ -50,13 +56,31 @@ const RobotRow = memo(function RobotRow({
   robot,
   seen,
   stale,
+  selected,
+  onSelect,
 }: {
   robot: RobotState;
   seen: string;
   stale: boolean;
+  selected: boolean;
+  onSelect: (id: string) => void;
 }) {
   return (
-    <tr className={stale ? "text-slate-500" : undefined}>
+    <tr
+      tabIndex={0}
+      aria-selected={selected}
+      onClick={() => onSelect(robot.id)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(robot.id);
+        }
+      }}
+      className={[
+        "cursor-pointer hover:bg-slate-900 focus-visible:outline-2 focus-visible:outline-sky-400",
+        selected ? "bg-amber-400/15 text-amber-200" : stale ? "text-slate-500" : "",
+      ].join(" ")}
+    >
       <Td>{robot.name}</Td>
       <Td>{stale ? `${robot.status} (stale)` : robot.status}</Td>
       <Td>{robot.task}</Td>

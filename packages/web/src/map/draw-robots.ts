@@ -73,3 +73,13 @@ function addCircles(
   }
   return any;
 }
+
+/** A ring around the selected robot, drawn last so it sits on top of neighbours. */
+export function drawSelection(ctx: CanvasRenderingContext2D, robot: DrawnRobot, px: number) {
+  const r = robotRadius(px);
+  ctx.beginPath();
+  ctx.arc(robot.x, robot.y, r + 4 * px, 0, Math.PI * 2);
+  ctx.strokeStyle = MAP_COLORS.selection;
+  ctx.lineWidth = 2.5 * px;
+  ctx.stroke();
+}

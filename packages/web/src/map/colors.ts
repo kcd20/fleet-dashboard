@@ -21,4 +21,5 @@ export const MAP_COLORS = {
   dock: "#10b981", // emerald-500
   label: "#64748b", // slate-500
   heading: "#e2e8f0", // slate-200
+  selection: "#fbbf24", // amber-400: stands out against every status colour
 } as const;

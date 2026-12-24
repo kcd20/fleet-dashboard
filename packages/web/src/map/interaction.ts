@@ -1,13 +1,18 @@
 import type { Point } from "./camera";
 
-/** What input handling may do to the view. The renderer owns the camera itself. */
+/** What input handling may do. The renderer owns the camera and decides what a click hits. */
 export interface ViewControl {
   pan(dx: number, dy: number): void;
   zoom(anchor: Point, factor: number): void;
   reset(): void;
+  /** A press that didn't turn into a drag, at a point in CSS px. */
+  click(at: Point): void;
+  /** Where the pointer is over the map, or null when it leaves or a drag starts. */
+  hover(at: Point | null): void;
+  clearSelection(): void;
 }
 
-/** A press that moves less than this is a click (selection, next step), not a drag. */
+/** A press that moves less than this is a click (selection), not a drag. */
 const DRAG_THRESHOLD_PX = 4;
 const KEY_PAN_PX = 60;
 const KEY_ZOOM = 1.25;
@@ -45,13 +50,18 @@ export function attachViewInput(canvas: HTMLCanvasElement, view: ViewControl): (
   };
 
   const onPointerMove = (e: PointerEvent) => {
-    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag || e.pointerId !== drag.id) {
+      // Touch has no hover; a finger resting on the map shouldn't pop tooltips.
+      if (e.pointerType !== "touch") view.hover(local(e));
+      return;
+    }
     if (
       !drag.moved &&
       Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > DRAG_THRESHOLD_PX
     ) {
       drag.moved = true;
       canvas.style.cursor = "grabbing";
+      view.hover(null);
     }
     if (drag.moved) view.pan(e.clientX - drag.lastX, e.clientY - drag.lastY);
     drag.lastX = e.clientX;
@@ -60,9 +70,13 @@ export function attachViewInput(canvas: HTMLCanvasElement, view: ViewControl): (
 
   const onPointerEnd = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
+    const wasClick = !drag.moved && e.type === "pointerup";
     drag = null;
     canvas.style.cursor = "";
+    if (wasClick) view.click(local(e));
   };
+
+  const onPointerLeave = () => view.hover(null);
 
   const onWheel = (e: WheelEvent) => {
     e.preventDefault(); // zoom the map, don't scroll the page
@@ -85,6 +99,7 @@ export function attachViewInput(canvas: HTMLCanvasElement, view: ViewControl): (
       "=": () => view.zoom(centre, KEY_ZOOM), // + without Shift on most keyboards
       "-": () => view.zoom(centre, 1 / KEY_ZOOM),
       "0": () => view.reset(),
+      Escape: () => view.clearSelection(),
     };
     const action = actions[e.key];
     if (!action || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -96,6 +111,7 @@ export function attachViewInput(canvas: HTMLCanvasElement, view: ViewControl): (
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("pointerup", onPointerEnd);
   canvas.addEventListener("pointercancel", onPointerEnd);
+  canvas.addEventListener("pointerleave", onPointerLeave);
   canvas.addEventListener("wheel", onWheel, { passive: false }); // passive: false so preventDefault works
   canvas.addEventListener("dblclick", onDoubleClick);
   canvas.addEventListener("keydown", onKeyDown);
@@ -105,6 +121,7 @@ export function attachViewInput(canvas: HTMLCanvasElement, view: ViewControl): (
     canvas.removeEventListener("pointermove", onPointerMove);
     canvas.removeEventListener("pointerup", onPointerEnd);
     canvas.removeEventListener("pointercancel", onPointerEnd);
+    canvas.removeEventListener("pointerleave", onPointerLeave);
     canvas.removeEventListener("wheel", onWheel);
     canvas.removeEventListener("dblclick", onDoubleClick);
     canvas.removeEventListener("keydown", onKeyDown);
