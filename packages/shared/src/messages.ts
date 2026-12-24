@@ -16,3 +16,7 @@ export type ClientMessage = {
   action: CommandAction;
   target?: { x: number; y: number };
 };
+
+/** Convenience aliases so code can name a single message variant. */
+export type AlertMessage = Extract<ServerMessage, { type: "alert" }>;
+export type AckMessage = Extract<ServerMessage, { type: "ack" }>;
