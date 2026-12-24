@@ -1,6 +1,6 @@
 // Warehouse layout as a waypoint graph. The simulator routes robots over it
 // and the web app draws the same data, so both sides always agree on the map.
-// Placeholder shape: refined in Phase 1/2.
+// The concrete floor plan lives in @fleet/simulator/engine (this package is types only).
 
 export type WaypointKind = "junction" | "bay" | "dock";
 
