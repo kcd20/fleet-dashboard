@@ -143,6 +143,21 @@ describe("WebSocketFleetSource", () => {
     expect(latest().sent).toEqual([JSON.stringify(cmd)]);
   });
 
+  it("closes a still-connecting socket only once it opens, and ignores its messages", () => {
+    const { source, sockets, statuses } = setup();
+    const snapshots = vi.fn();
+    source.onSnapshot(snapshots);
+    source.connect();
+    source.disconnect(); // e.g. React StrictMode's first unmount
+    const first = sockets[0];
+    expect(first?.closed).toBe(false); // not closed mid-handshake
+    first?.open();
+    expect(first?.closed).toBe(true);
+    first?.message({ type: "snapshot", robots: [] });
+    expect(snapshots).not.toHaveBeenCalled();
+    expect(statuses.at(-1)).toBe("offline"); // never reported live
+  });
+
   it("stops retrying after disconnect()", () => {
     const { source, sockets, statuses, latest } = setup();
     source.connect();

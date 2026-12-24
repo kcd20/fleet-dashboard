@@ -23,6 +23,7 @@ export interface WebSocketFleetSourceOptions {
   silenceTimeoutMs?: number;
 }
 
+const CONNECTING = 0;
 const OPEN = 1;
 
 export class WebSocketFleetSource implements FleetSource {
@@ -143,7 +144,13 @@ export class WebSocketFleetSource implements FleetSource {
     this.stopWatchdog();
     const socket = this.socket;
     this.socket = null; // its late close event is ignored (see onclose)
-    socket?.close();
+    if (!socket) return;
+    socket.onmessage = null;
+    // Closing a socket that is still connecting makes the browser log a
+    // warning. That happens on every dev load (StrictMode mounts twice), so
+    // let it finish opening and close it then, quietly.
+    if (socket.readyState === CONNECTING) socket.onopen = () => socket.close();
+    else socket.close();
   }
 
   private handleMessage(raw: string): void {
