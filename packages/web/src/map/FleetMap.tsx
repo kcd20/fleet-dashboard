@@ -16,7 +16,7 @@ export function FleetMap() {
     if (!canvas) return;
     const renderer = createMapRenderer(canvas, {
       layout: warehouseLayout,
-      getRobots: () => useFleet.getState().robots,
+      getState: () => useFleet.getState(),
     });
     return () => renderer.destroy();
   }, []);

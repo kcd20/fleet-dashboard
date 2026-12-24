@@ -1,14 +1,16 @@
-import type { RobotState, WarehouseLayout } from "@fleet/shared";
+import type { WarehouseLayout } from "@fleet/shared";
+import type { FleetState } from "../store/fleet-store";
 import { fitCamera } from "./camera";
 import type { Camera, Size } from "./camera";
 import { MAP_COLORS } from "./colors";
 import { drawLayout } from "./draw-layout";
 import { drawRobots } from "./draw-robots";
+import { MotionTracker } from "./motion";
 
 export interface MapRendererOptions {
   layout: WarehouseLayout;
   /** Called every frame. Reads the store directly, so robot movement never touches React. */
-  getRobots: () => Map<string, RobotState>;
+  getState: () => Pick<FleetState, "robots" | "clockOffset">;
 }
 
 export interface MapRenderer {
@@ -22,7 +24,7 @@ export interface MapRenderer {
  */
 export function createMapRenderer(
   canvas: HTMLCanvasElement,
-  { layout, getRobots }: MapRendererOptions,
+  { layout, getState }: MapRendererOptions,
 ): MapRenderer {
   // alpha: false lets the browser skip compositing the canvas with the page behind it.
   const ctx = canvas.getContext("2d", { alpha: false });
@@ -47,8 +49,9 @@ export function createMapRenderer(
   observer.observe(canvas);
   resize();
 
+  const motion = new MotionTracker();
   let frame = 0;
-  const draw = () => {
+  const draw = (animNow: number) => {
     // Moving the window to a screen with a different pixel density changes dpr without a resize.
     if (window.devicePixelRatio !== dpr) resize();
 
@@ -61,7 +64,8 @@ export function createMapRenderer(
     ctx.setTransform(s, 0, 0, s, camera.x * dpr, camera.y * dpr);
     const px = 1 / camera.scale;
     drawLayout(ctx, layout, px);
-    drawRobots(ctx, [...getRobots().values()], px);
+    const { robots, clockOffset } = getState();
+    drawRobots(ctx, motion.update(robots, clockOffset, animNow, Date.now()), px);
 
     frame = requestAnimationFrame(draw);
   };

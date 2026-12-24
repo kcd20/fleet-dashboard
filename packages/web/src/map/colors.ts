@@ -9,6 +9,9 @@ export const STATUS_COLORS: Record<RobotStatus, string> = {
   offline: "#71717a", // zinc-500
 };
 
+/** Robots not heard from for over 3 s, whatever their last status. */
+export const STALE_COLOR = "#64748b"; // slate-500
+
 export const MAP_COLORS = {
   background: "#020617", // slate-950
   floor: "#0b1222",
