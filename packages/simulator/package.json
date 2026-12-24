@@ -1,0 +1,23 @@
+{
+  "name": "@fleet/simulator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./engine": "./src/engine/index.ts"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server/index.ts",
+    "start": "tsx src/server/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.16"
+  },
+  "dependencies": {
+    "@fleet/shared": "workspace:*",
+    "ws": "^8.23.4"
+  }
+}
