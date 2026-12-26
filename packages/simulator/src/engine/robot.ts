@@ -184,7 +184,7 @@ function raiseAlert(sim: Simulation, r: SimRobot, level: AlertMessage["level"], 
   sim.alertSeq++;
   sim.pendingAlerts.push({
     type: "alert",
-    id: `alert-${sim.alertSeq}`,
+    id: `alert-${sim.runId}-${sim.alertSeq}`,
     robotId: r.state.id,
     level,
     message,

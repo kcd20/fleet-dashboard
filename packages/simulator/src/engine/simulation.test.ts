@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SIM } from "./config";
+import { startFault } from "./robot";
 import { createSimulation, getSnapshot, tick } from "./simulation";
 import type { Simulation } from "./types";
 
@@ -43,6 +44,18 @@ describe("createSimulation", () => {
     run(a, 300);
     run(b, 300);
     expect(getSnapshot(a)).toEqual(getSnapshot(b));
+  });
+});
+
+describe("alert ids", () => {
+  it("stay unique across runs, even with the same seed", () => {
+    const ids = [1, 2].map(() => {
+      const sim = createSimulation({ robotCount: 1, seed: 1, now: T0 });
+      startFault(sim, robot(sim));
+      return tick(sim, T0 + 100).alerts[0]?.id;
+    });
+    expect(ids[0]).toMatch(/^alert-\w+-1$/);
+    expect(ids[0]).not.toBe(ids[1]);
   });
 });
 

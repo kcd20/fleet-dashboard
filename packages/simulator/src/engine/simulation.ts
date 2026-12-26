@@ -13,6 +13,13 @@ export interface SimulationOptions {
   seed?: number;
   /** Start time (ms). Defaults to Date.now(). */
   now?: number;
+  /**
+   * Prefix that makes alert ids unique across runs. A client keeps alerts
+   * through a reset or a server restart, and the new run's sequence starts
+   * again at 1. Random by default; separate from the seed, so a seeded run is
+   * still reproducible.
+   */
+  runId?: string;
 }
 
 export interface TickResult {
@@ -25,6 +32,7 @@ export function createSimulation({
   robotCount,
   seed = Math.floor(Math.random() * 2 ** 32),
   now = Date.now(),
+  runId = Math.random().toString(36).slice(2, 8),
 }: SimulationOptions): Simulation {
   const layout = createWarehouseLayout();
   const sim: Simulation = {
@@ -39,6 +47,7 @@ export function createSimulation({
     slotsPerDock: 1,
     now,
     alertSeq: 0,
+    runId,
     tickCount: 0,
     pendingAlerts: [],
   };

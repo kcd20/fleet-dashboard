@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./engine": "./src/engine/index.ts"
+    "./engine": "./src/engine/index.ts",
+    "./chaos": "./src/server/chaos.ts"
   },
   "scripts": {
     "dev": "tsx watch src/server/index.ts",

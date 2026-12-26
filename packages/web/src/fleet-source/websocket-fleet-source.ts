@@ -1,15 +1,7 @@
-import type {
-  AckMessage,
-  AlertMessage,
-  ClientMessage,
-  CommandMessage,
-  RobotState,
-  ServerMessage,
-  SettingsMessage,
-} from "@fleet/shared";
+import type { ClientMessage, ServerMessage } from "@fleet/shared";
 import { backoffDelay } from "./backoff";
-import { Emitter } from "./emitter";
-import type { ConnectionStatus, DeltaBatch, FleetSource } from "./types";
+import { FleetSourceBase } from "./source-base";
+import type { ConnectionStatus } from "./types";
 
 /** The parts of the browser WebSocket this class uses, so tests can pass a fake. */
 export type SocketLike = Pick<
@@ -28,14 +20,7 @@ export interface WebSocketFleetSourceOptions {
 const CONNECTING = 0;
 const OPEN = 1;
 
-export class WebSocketFleetSource implements FleetSource {
-  private readonly snapshot = new Emitter<RobotState[]>();
-  private readonly delta = new Emitter<DeltaBatch>();
-  private readonly alert = new Emitter<AlertMessage>();
-  private readonly ack = new Emitter<AckMessage>();
-  private readonly settings = new Emitter<SettingsMessage>();
-  private readonly status = new Emitter<ConnectionStatus>();
-
+export class WebSocketFleetSource extends FleetSourceBase {
   private readonly createSocket: (url: string) => SocketLike;
   private readonly offlineAfterAttempts: number;
   private readonly silenceTimeoutMs: number;
@@ -47,12 +32,12 @@ export class WebSocketFleetSource implements FleetSource {
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private watchdog: ReturnType<typeof setInterval> | null = null;
   private lastMessageAt = 0;
-  private currentStatus: ConnectionStatus = "offline";
 
   constructor(
     private readonly url: string,
     options: WebSocketFleetSourceOptions = {},
   ) {
+    super();
     this.createSocket = options.createSocket ?? ((u) => new WebSocket(u));
     this.offlineAfterAttempts = options.offlineAfterAttempts ?? 4;
     this.silenceTimeoutMs = options.silenceTimeoutMs ?? 5000;
@@ -74,26 +59,7 @@ export class WebSocketFleetSource implements FleetSource {
     this.setStatus("offline");
   }
 
-  onSnapshot = (l: (robots: RobotState[]) => void) => this.snapshot.on(l);
-  onDelta = (l: (delta: DeltaBatch) => void) => this.delta.on(l);
-  onAlert = (l: (alert: AlertMessage) => void) => this.alert.on(l);
-  onAck = (l: (ack: AckMessage) => void) => this.ack.on(l);
-  onStatus = (l: (status: ConnectionStatus) => void) => this.status.on(l);
-  onSettings = (l: (settings: SettingsMessage) => void) => this.settings.on(l);
-
-  sendCommand(command: CommandMessage): boolean {
-    return this.send(command);
-  }
-
-  reset(robotCount: number): boolean {
-    return this.send({ type: "reset", robotCount });
-  }
-
-  setChaos(enabled: boolean): boolean {
-    return this.send({ type: "chaos", enabled });
-  }
-
-  private send(message: ClientMessage): boolean {
+  protected send(message: ClientMessage): boolean {
     if (this.socket?.readyState !== OPEN || this.currentStatus !== "live") return false;
     this.socket.send(JSON.stringify(message));
     return true;
@@ -179,30 +145,6 @@ export class WebSocketFleetSource implements FleetSource {
       console.warn("[fleet] ignoring a message that is not JSON");
       return;
     }
-    switch (message.type) {
-      case "snapshot":
-        this.snapshot.emit(message.robots);
-        break;
-      case "delta":
-        this.delta.emit({ t: message.t, updates: message.updates });
-        break;
-      case "alert":
-        this.alert.emit(message);
-        break;
-      case "ack":
-        this.ack.emit(message);
-        break;
-      case "settings":
-        this.settings.emit(message);
-        break;
-      default:
-        console.warn("[fleet] ignoring unknown message", message);
-    }
-  }
-
-  private setStatus(status: ConnectionStatus): void {
-    if (status === this.currentStatus) return;
-    this.currentStatus = status;
-    this.status.emit(status);
+    this.dispatch(message);
   }
 }
