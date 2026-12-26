@@ -45,6 +45,7 @@ export class LocalFleetSource extends FleetSourceBase {
 
   connect(): void {
     if (this.worker) return;
+    this.setMode({ kind: "demo", reason: "requested", serverAvailable: false });
     this.setStatus("connecting");
     const worker = this.createWorker();
     this.worker = worker;

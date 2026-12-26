@@ -1,6 +1,6 @@
 import type { AlertMessage, RobotState } from "@fleet/shared";
 import { create } from "zustand";
-import type { ConnectionStatus } from "../fleet-source/types";
+import type { ConnectionStatus, SourceMode } from "../fleet-source/types";
 
 export interface FleetState {
   /** Keyed by robot id. Replaced (not mutated) on every flush. */
@@ -16,6 +16,8 @@ export interface FleetState {
   clockOffset: number;
   /** The server's settings, once it has sent them. Kept through reconnects. */
   settings: ServerSettings | null;
+  /** Real server or in-browser demo, and why. */
+  mode: SourceMode;
 }
 
 export interface ServerSettings {
@@ -29,6 +31,7 @@ export const initialFleetState: FleetState = {
   alerts: [],
   clockOffset: 0,
   settings: null,
+  mode: { kind: "server" },
 };
 
 /**

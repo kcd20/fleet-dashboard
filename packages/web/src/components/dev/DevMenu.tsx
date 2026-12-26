@@ -71,6 +71,7 @@ function RobotCountControl({ source }: { source: FleetSource }) {
   const count = useThrottledFleet((s) => s.robots.size);
   const live = useFleet((s) => s.connection === "live");
   const allowed = useFleet((s) => s.settings?.devControls !== false);
+  const demo = useFleet((s) => s.mode.kind === "demo");
   const [requested, setRequested] = useState<number | null>(null);
   const [timedOut, setTimedOut] = useState(false);
 
@@ -119,11 +120,14 @@ function RobotCountControl({ source }: { source: FleetSource }) {
               ? "No response from the server."
               : resetting
                 ? `Restarting with ${requested} robots…`
-                : `${count} robots. Changing this restarts the simulation for everyone.`}
+                : `${count} robots. Changing this restarts the simulation ${whoIsAffected(demo)}.`}
       </p>
     </div>
   );
 }
+
+/** The server is shared by everyone connected; demo mode runs privately in this tab. */
+const whoIsAffected = (demo: boolean) => (demo ? "in this tab only" : "for everyone connected");
 
 const DEV_CONTROLS_OFF = "Turned off on this server (DEV_CONTROLS=false).";
 
@@ -132,6 +136,7 @@ function ChaosToggle({ source }: { source: FleetSource }) {
   const chaos = useFleet((s) => s.settings?.chaos ?? false);
   const live = useFleet((s) => s.connection === "live");
   const allowed = useFleet((s) => s.settings?.devControls !== false);
+  const demo = useFleet((s) => s.mode.kind === "demo");
   return (
     <div className="mt-3 border-t border-slate-800 pt-3">
       <label
@@ -150,7 +155,7 @@ function ChaosToggle({ source }: { source: FleetSource }) {
       </label>
       <p className="mt-1 text-xs text-slate-500">
         {allowed
-          ? "Drops and delays messages and cuts connections, for everyone connected."
+          ? `Drops and delays messages and cuts connections, ${whoIsAffected(demo)}.`
           : DEV_CONTROLS_OFF}
       </p>
     </div>

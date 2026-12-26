@@ -17,6 +17,17 @@ export interface DeltaBatch {
 
 export type Unsubscribe = () => void;
 
+/** Where the data really comes from, so the UI can say so. */
+export type SourceMode =
+  | { kind: "server" }
+  | {
+      kind: "demo";
+      /** "requested": ?demo in the URL. "unreachable": automatic fallback. */
+      reason: "requested" | "unreachable";
+      /** After a fallback, the server has started answering again. */
+      serverAvailable: boolean;
+    };
+
 /**
  * Where fleet data comes from. The UI only ever talks to this interface, so
  * the WebSocket source (live server) and the Web Worker source (demo mode,
@@ -32,6 +43,8 @@ export interface FleetSource {
   /** The server's settings (chaos, dev controls): on connect and whenever they change. */
   onSettings(listener: (settings: SettingsMessage) => void): Unsubscribe;
   onStatus(listener: (status: ConnectionStatus) => void): Unsubscribe;
+  /** Server or demo, and why. Emitted on connect and whenever it changes. */
+  onMode(listener: (mode: SourceMode) => void): Unsubscribe;
   /** Returns false if there is no open connection, so nothing was sent. */
   sendCommand(command: CommandMessage): boolean;
   /** Dev tool: restart the simulation with this many robots. False if not connected. */

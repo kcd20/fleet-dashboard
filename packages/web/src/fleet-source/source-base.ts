@@ -8,7 +8,7 @@ import type {
   SettingsMessage,
 } from "@fleet/shared";
 import { Emitter } from "./emitter";
-import type { ConnectionStatus, DeltaBatch, FleetSource } from "./types";
+import type { ConnectionStatus, DeltaBatch, FleetSource, SourceMode } from "./types";
 
 /**
  * What every FleetSource shares: listeners, the connection status, routing a
@@ -22,6 +22,7 @@ export abstract class FleetSourceBase implements FleetSource {
   private readonly ackEvents = new Emitter<AckMessage>();
   private readonly settingsEvents = new Emitter<SettingsMessage>();
   private readonly statusEvents = new Emitter<ConnectionStatus>();
+  private readonly modeEvents = new Emitter<SourceMode>();
   protected currentStatus: ConnectionStatus = "offline";
 
   abstract connect(): void;
@@ -35,6 +36,7 @@ export abstract class FleetSourceBase implements FleetSource {
   onAck = (l: (ack: AckMessage) => void) => this.ackEvents.on(l);
   onStatus = (l: (status: ConnectionStatus) => void) => this.statusEvents.on(l);
   onSettings = (l: (settings: SettingsMessage) => void) => this.settingsEvents.on(l);
+  onMode = (l: (mode: SourceMode) => void) => this.modeEvents.on(l);
 
   sendCommand(command: CommandMessage): boolean {
     return this.send(command);
@@ -68,6 +70,10 @@ export abstract class FleetSourceBase implements FleetSource {
       default:
         console.warn("[fleet] ignoring unknown message", message);
     }
+  }
+
+  protected setMode(mode: SourceMode): void {
+    this.modeEvents.emit(mode);
   }
 
   protected setStatus(status: ConnectionStatus): void {

@@ -47,6 +47,7 @@ export class WebSocketFleetSource extends FleetSourceBase {
     if (this.wanted) return;
     this.wanted = true;
     this.everLive = false;
+    this.setMode({ kind: "server" });
     this.failedAttempts = 0;
     this.open();
   }

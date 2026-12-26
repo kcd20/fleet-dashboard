@@ -81,6 +81,7 @@ describe("connectFleet", () => {
       onAck: on("ack"),
       onSettings: on("settings"),
       onStatus: on("status"),
+      onMode: on("mode"),
       sendCommand: () => false,
       reset: () => false,
       setChaos: () => false,

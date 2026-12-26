@@ -72,6 +72,7 @@ function fakeSource(connected = true) {
       };
     },
     onSettings: noop,
+    onMode: noop,
     reset: () => false,
     setChaos: () => false,
     sendCommand: (command) => {
