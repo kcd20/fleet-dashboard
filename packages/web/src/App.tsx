@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { FleetList } from "./components/fleet-list/FleetList";
+import { AlertToasts } from "./components/alerts/AlertToasts";
 import { RobotDetail } from "./components/robot-detail/RobotDetail";
+import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import type { FleetSource } from "./fleet-source";
 import { FleetMap } from "./map/FleetMap";
@@ -23,6 +24,7 @@ export function App({ source }: { source: FleetSource }) {
         <main className="min-w-0 flex-1 p-3">
           <div className="relative h-full overflow-hidden rounded-lg border border-slate-800">
             <FleetMap />
+            <AlertToasts />
             {/* Floats over the map so opening it doesn't resize the canvas. */}
             <div className="pointer-events-none absolute inset-y-2 right-2 flex items-start">
               <div className="pointer-events-auto max-h-full">
@@ -32,10 +34,10 @@ export function App({ source }: { source: FleetSource }) {
           </div>
         </main>
         <aside
-          aria-label="Fleet"
+          aria-label="Fleet and alerts"
           className="flex w-96 shrink-0 flex-col border-l border-slate-800 bg-slate-900/40"
         >
-          <FleetList />
+          <Sidebar />
         </aside>
       </div>
     </div>

@@ -74,11 +74,11 @@ export function FleetList() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-baseline justify-between px-4 pt-3 pb-2">
-        <h2 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">Fleet</h2>
-        <span className="text-xs text-slate-500 tabular-nums">
-          {rows.length === robots.size ? `${robots.size}` : `${rows.length} of ${robots.size}`}
-        </span>
+      {/* The sidebar tab already says "Fleet"; this line just counts. */}
+      <div className="px-4 pt-3 pb-2 text-xs text-slate-500 tabular-nums" aria-live="off">
+        {rows.length === robots.size
+          ? `${robots.size} robots`
+          : `${rows.length} of ${robots.size} robots`}
       </div>
       <ListControls options={options} onChange={setOptions} />
 
