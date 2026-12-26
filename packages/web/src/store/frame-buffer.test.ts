@@ -5,28 +5,9 @@ import type { FleetSource } from "../fleet-source/types";
 import { connectFleet } from "./connect-fleet";
 import { initialFleetState } from "./fleet-store";
 import type { FleetState } from "./fleet-store";
+import { fakeFrames } from "../test/fake-frames";
 import { createFrameBuffer } from "./frame-buffer";
-import type { FrameScheduler } from "./frame-buffer";
 import type { PendingBatch } from "./updates";
-
-/** A manual stand-in for requestAnimationFrame: frames only happen when the test says so. */
-function fakeFrames() {
-  const callbacks = new Map<number, () => void>();
-  let next = 1;
-  const scheduler: FrameScheduler = {
-    request: (cb) => {
-      callbacks.set(next, cb);
-      return next++;
-    },
-    cancel: (handle) => callbacks.delete(handle),
-  };
-  const frame = () => {
-    const due = [...callbacks.values()];
-    callbacks.clear();
-    for (const cb of due) cb();
-  };
-  return { scheduler, frame, pending: () => callbacks.size };
-}
 
 const robot = (id: string): RobotState => ({
   id,
