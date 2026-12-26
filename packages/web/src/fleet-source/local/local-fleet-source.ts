@@ -13,6 +13,8 @@ export interface LocalFleetSourceOptions {
   robotCount?: number;
   seed?: number;
   createWorker?: () => WorkerLike;
+  /** Why demo mode is on, for the badge. Default "requested". */
+  reason?: "requested" | "no-server";
 }
 
 /** Enough robots to look busy in a demo without needing a fast machine. */
@@ -28,11 +30,13 @@ export class LocalFleetSource extends FleetSourceBase {
   private readonly robotCount: number;
   private readonly seed: number | undefined;
   private readonly createWorker: () => WorkerLike;
+  private readonly reason: "requested" | "no-server";
 
   constructor(options: LocalFleetSourceOptions = {}) {
     super();
     this.robotCount = options.robotCount ?? DEMO_ROBOT_COUNT;
     this.seed = options.seed;
+    this.reason = options.reason ?? "requested";
     this.createWorker =
       options.createWorker ??
       (() =>
@@ -45,7 +49,7 @@ export class LocalFleetSource extends FleetSourceBase {
 
   connect(): void {
     if (this.worker) return;
-    this.setMode({ kind: "demo", reason: "requested", serverAvailable: false });
+    this.setMode({ kind: "demo", reason: this.reason, serverAvailable: false });
     this.setStatus("connecting");
     const worker = this.createWorker();
     this.worker = worker;

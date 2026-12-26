@@ -1,5 +1,13 @@
 import { useFleet } from "../store/fleet-store";
 
+const EXPLANATION = {
+  requested: "Demo mode: the robots are simulated in your browser (?demo in the address).",
+  unreachable:
+    "Demo mode: the fleet server couldn't be reached, so the robots are simulated in your browser.",
+  "no-server":
+    "Demo mode: this deployment has no fleet server, so the robots are simulated in your browser.",
+} as const;
+
 const focusRing = "focus-visible:outline-2 focus-visible:outline-sky-400";
 
 /**
@@ -10,10 +18,7 @@ export function DemoBadge() {
   const mode = useFleet((s) => s.mode);
   if (mode.kind !== "demo") return null;
 
-  const explanation =
-    mode.reason === "requested"
-      ? "Demo mode: the robots are simulated in your browser (?demo in the address)."
-      : "Demo mode: the fleet server couldn't be reached, so the robots are simulated in your browser.";
+  const explanation = EXPLANATION[mode.reason];
 
   return (
     <div className="flex items-center gap-2">

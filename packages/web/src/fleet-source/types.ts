@@ -22,8 +22,11 @@ export type SourceMode =
   | { kind: "server" }
   | {
       kind: "demo";
-      /** "requested": ?demo in the URL. "unreachable": automatic fallback. */
-      reason: "requested" | "unreachable";
+      /**
+       * "requested": ?demo in the URL. "unreachable": automatic fallback.
+       * "no-server": this build has no server configured (no VITE_WS_URL).
+       */
+      reason: "requested" | "unreachable" | "no-server";
       /** After a fallback, the server has started answering again. */
       serverAvailable: boolean;
     };
