@@ -51,4 +51,12 @@ describe("parseClientMessage", () => {
     expect(parse({ type: "reset", robotCount: 1e6 })).toMatchObject({ ok: false });
     expect(parse({ type: "reset" })).toMatchObject({ ok: false });
   });
+
+  it("accepts a chaos toggle with a boolean", () => {
+    expect(parse({ type: "chaos", enabled: true })).toEqual({
+      ok: true,
+      message: { type: "chaos", enabled: true },
+    });
+    expect(parse({ type: "chaos", enabled: "yes" })).toMatchObject({ ok: false });
+  });
 });

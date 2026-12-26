@@ -59,6 +59,7 @@ export function DevMenu({ source }: { source: FleetSource }) {
           className="absolute top-full right-0 z-20 mt-2 w-72 rounded-lg border border-slate-700 bg-slate-900 p-3 shadow-xl"
         >
           <RobotCountControl source={source} />
+          <ChaosToggle source={source} />
           <FpsToggle />
         </div>
       )}
@@ -69,6 +70,7 @@ export function DevMenu({ source }: { source: FleetSource }) {
 function RobotCountControl({ source }: { source: FleetSource }) {
   const count = useThrottledFleet((s) => s.robots.size);
   const live = useFleet((s) => s.connection === "live");
+  const allowed = useFleet((s) => s.settings?.devControls !== false);
   const [requested, setRequested] = useState<number | null>(null);
   const [timedOut, setTimedOut] = useState(false);
 
@@ -96,7 +98,7 @@ function RobotCountControl({ source }: { source: FleetSource }) {
             key={n}
             type="button"
             aria-pressed={count === n}
-            disabled={!live}
+            disabled={!live || !allowed}
             onClick={() => choose(n)}
             className={`rounded border py-1 text-xs tabular-nums ${focusRing} disabled:opacity-40 ${
               count === n
@@ -111,11 +113,45 @@ function RobotCountControl({ source }: { source: FleetSource }) {
       <p className="mt-2 text-xs text-slate-500" aria-live="polite">
         {!live
           ? "Not connected."
-          : resetting && timedOut
-            ? "No response. The server may have resets turned off (ALLOW_RESET)."
-            : resetting
-              ? `Restarting with ${requested} robots…`
-              : `${count} robots. Changing this restarts the simulation for everyone.`}
+          : !allowed
+            ? DEV_CONTROLS_OFF
+            : resetting && timedOut
+              ? "No response from the server."
+              : resetting
+                ? `Restarting with ${requested} robots…`
+                : `${count} robots. Changing this restarts the simulation for everyone.`}
+      </p>
+    </div>
+  );
+}
+
+const DEV_CONTROLS_OFF = "Turned off on this server (DEV_CONTROLS=false).";
+
+/** Reflects the server's setting, so every open dashboard shows the same state. */
+function ChaosToggle({ source }: { source: FleetSource }) {
+  const chaos = useFleet((s) => s.settings?.chaos ?? false);
+  const live = useFleet((s) => s.connection === "live");
+  const allowed = useFleet((s) => s.settings?.devControls !== false);
+  return (
+    <div className="mt-3 border-t border-slate-800 pt-3">
+      <label
+        className={`flex items-center gap-2 text-xs text-slate-300 ${
+          live && allowed ? "cursor-pointer" : "cursor-not-allowed opacity-50"
+        }`}
+      >
+        <input
+          type="checkbox"
+          checked={chaos}
+          disabled={!live || !allowed}
+          onChange={(e) => source.setChaos(e.target.checked)}
+          className="size-3.5 accent-violet-400"
+        />
+        Chaos mode
+      </label>
+      <p className="mt-1 text-xs text-slate-500">
+        {allowed
+          ? "Drops and delays messages and cuts connections, for everyone connected."
+          : DEV_CONTROLS_OFF}
       </p>
     </div>
   );

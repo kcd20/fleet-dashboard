@@ -14,6 +14,13 @@ export interface FleetState {
    * so a skewed server clock doesn't make every robot look stale.
    */
   clockOffset: number;
+  /** The server's settings, once it has sent them. Kept through reconnects. */
+  settings: ServerSettings | null;
+}
+
+export interface ServerSettings {
+  chaos: boolean;
+  devControls: boolean;
 }
 
 export const initialFleetState: FleetState = {
@@ -21,6 +28,7 @@ export const initialFleetState: FleetState = {
   connection: "offline",
   alerts: [],
   clockOffset: 0,
+  settings: null,
 };
 
 /**

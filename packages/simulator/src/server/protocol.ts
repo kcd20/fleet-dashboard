@@ -41,6 +41,10 @@ export function parseClientMessage(raw: string): ParseResult {
     }
     return { ok: true, message: { type: "reset", robotCount: count } };
   }
+  if (data.type === "chaos") {
+    if (typeof data.enabled !== "boolean") return fail("enabled must be true or false");
+    return { ok: true, message: { type: "chaos", enabled: data.enabled } };
+  }
   if (data.type !== "command") return fail("Unknown message type");
   if (commandId === undefined || commandId === "") return fail("Missing commandId");
   if (typeof data.robotId !== "string") return fail("Missing robotId");

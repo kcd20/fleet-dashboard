@@ -27,6 +27,10 @@ export function connectFleet(
     source.onAlert((alert) => buffer.pushAlert(alert)),
     // Status changes are rare and not robot data, so they can go straight in.
     source.onStatus((connection) => store.setState({ connection })),
+    // Settings are rare too.
+    source.onSettings(({ chaos, devControls }) =>
+      store.setState({ settings: { chaos, devControls } }),
+    ),
   ];
   source.connect();
 

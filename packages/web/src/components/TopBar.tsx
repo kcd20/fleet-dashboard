@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ChaosBadge } from "./ChaosBadge";
 import { ConnectionBadge } from "./ConnectionBadge";
 import { FleetSummary } from "./FleetSummary";
 
@@ -21,6 +22,7 @@ export function TopBar({ tools }: { tools?: ReactNode }) {
       <FleetSummary />
       <div className="ml-auto flex items-center gap-3">
         {tools}
+        <ChaosBadge />
         <ConnectionBadge />
       </div>
     </header>

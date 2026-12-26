@@ -143,6 +143,19 @@ describe("WebSocketFleetSource", () => {
     expect(latest().sent).toEqual([JSON.stringify(cmd)]);
   });
 
+  it("passes settings on and sends chaos toggles while live", () => {
+    const { source, latest } = setup();
+    const settings = vi.fn();
+    source.onSettings(settings);
+    source.connect();
+    expect(source.setChaos(true)).toBe(false);
+    latest().open();
+    latest().message({ type: "settings", chaos: false, devControls: true });
+    expect(settings).toHaveBeenCalledWith({ type: "settings", chaos: false, devControls: true });
+    expect(source.setChaos(true)).toBe(true);
+    expect(latest().sent).toEqual([JSON.stringify({ type: "chaos", enabled: true })]);
+  });
+
   it("sends a reset only while live", () => {
     const { source, latest } = setup();
     source.connect();

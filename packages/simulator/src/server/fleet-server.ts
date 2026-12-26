@@ -1,6 +1,7 @@
 import type { AckMessage, CommandMessage, ServerMessage } from "@fleet/shared";
 import { WebSocket, WebSocketServer } from "ws";
 import { applyCommand, createSimulation, getSnapshot, tick } from "../engine";
+import { createChaos } from "./chaos";
 import type { Chaos } from "./chaos";
 import { parseClientMessage } from "./protocol";
 
@@ -9,12 +10,15 @@ export interface FleetServerOptions {
   port: number;
   robotCount: number;
   seed?: number;
-  chaos?: Chaos | null;
+  /** Start with CHAOS mode on. It can be toggled later through the dev controls. */
+  chaos?: boolean;
+  /** How chaos misbehaves; tests pass a deterministic one. */
+  chaosRates?: Chaos;
   tickMs?: number;
   /** Simulated command latency before the command is applied and acked. */
   ackDelayMs?: readonly [number, number];
-  /** Accept reset messages (change the robot count). Default true. */
-  allowReset?: boolean;
+  /** Accept dev-control messages (reset, chaos). Default true. */
+  devControls?: boolean;
   log?: (message: string) => void;
 }
 
@@ -29,14 +33,11 @@ export interface FleetServer {
 const MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
 
 export async function startFleetServer(options: FleetServerOptions): Promise<FleetServer> {
-  const {
-    robotCount,
-    seed,
-    chaos = null,
-    tickMs = 100,
-    ackDelayMs = [200, 800],
-    allowReset = true,
-  } = options;
+  const { robotCount, seed, tickMs = 100, ackDelayMs = [200, 800], devControls = true } = options;
+  const chaosRates = options.chaosRates ?? createChaos();
+  let chaosOn = options.chaos ?? false;
+  /** The active chaos, or null when off; read fresh wherever it applies. */
+  const chaos = () => (chaosOn ? chaosRates : null);
   const log = options.log ?? (() => {});
   const newSimulation = (count: number) =>
     createSimulation(seed === undefined ? { robotCount: count } : { robotCount: count, seed });
@@ -78,15 +79,31 @@ export async function startFleetServer(options: FleetServerOptions): Promise<Fle
         : { type: "ack", commandId: command.commandId, ok: false, reason: result.reason };
       // Under chaos the command still takes effect; only the ack is lost or late,
       // which is the realistic failure (the client can't tell which happened).
-      const extra = chaos ? chaos.ackDelay() : 0;
+      // null means "drop it", so don't fold it into a default with ??.
+      const active = chaos();
+      const extra = active ? active.ackDelay() : 0;
       if (extra === null) return;
       later(extra, () => send(ws, ack));
     });
   };
 
+  const settings = (): string =>
+    JSON.stringify({ type: "settings", chaos: chaosOn, devControls } satisfies ServerMessage);
+
+  const handleChaos = (enabled: boolean) => {
+    if (!devControls) {
+      log("chaos toggle refused (DEV_CONTROLS is off)");
+      return;
+    }
+    chaosOn = enabled;
+    log(`CHAOS mode ${enabled ? "on" : "off"}`);
+    const message = settings();
+    for (const ws of wss.clients) send(ws, message);
+  };
+
   const handleReset = (count: number) => {
-    if (!allowReset) {
-      log(`reset to ${count} robots refused (ALLOW_RESET is off)`);
+    if (!devControls) {
+      log(`reset to ${count} robots refused (DEV_CONTROLS is off)`);
       return;
     }
     sim = newSimulation(count);
@@ -102,12 +119,15 @@ export async function startFleetServer(options: FleetServerOptions): Promise<Fle
   wss.on("connection", (ws) => {
     log(`client connected (${wss.clients.size} total)`);
     send(ws, { type: "snapshot", robots: getSnapshot(sim) });
+    send(ws, settings());
     ws.on("message", (data, isBinary) => {
       if (isBinary) return;
       const parsed = parseClientMessage(rawToString(data));
       if (parsed.ok) {
-        if (parsed.message.type === "reset") handleReset(parsed.message.robotCount);
-        else handleCommand(ws, parsed.message);
+        const message = parsed.message;
+        if (message.type === "reset") handleReset(message.robotCount);
+        else if (message.type === "chaos") handleChaos(message.enabled);
+        else handleCommand(ws, message);
       } else if (parsed.commandId !== undefined) {
         send(ws, { type: "ack", commandId: parsed.commandId, ok: false, reason: parsed.reason });
       }
@@ -126,14 +146,15 @@ export async function startFleetServer(options: FleetServerOptions): Promise<Fle
         ? JSON.stringify({ type: "delta", t: sim.now, updates } satisfies ServerMessage)
         : null;
     const alertJson = alerts.map((a) => JSON.stringify(a satisfies ServerMessage));
+    const activeChaos = chaos();
 
     for (const ws of wss.clients) {
       if (ws.readyState !== WebSocket.OPEN) continue;
-      if (ws.bufferedAmount > MAX_BUFFERED_BYTES || chaos?.disconnect(tickMs)) {
+      if (ws.bufferedAmount > MAX_BUFFERED_BYTES || activeChaos?.disconnect(tickMs)) {
         ws.terminate();
         continue;
       }
-      if (delta && !chaos?.dropDelta()) send(ws, delta);
+      if (delta && !activeChaos?.dropDelta()) send(ws, delta);
       for (const json of alertJson) send(ws, json);
     }
   }, tickMs);
@@ -141,7 +162,7 @@ export async function startFleetServer(options: FleetServerOptions): Promise<Fle
   const address = wss.address();
   const port = address !== null && typeof address === "object" ? address.port : options.port;
   log(
-    `listening on ws://localhost:${port} with ${robotCount} robots${chaos ? " (CHAOS mode)" : ""}`,
+    `listening on ws://localhost:${port} with ${robotCount} robots${chaosOn ? " (CHAOS mode)" : ""}`,
   );
 
   return {

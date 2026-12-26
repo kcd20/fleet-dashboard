@@ -5,6 +5,7 @@ import type {
   CommandMessage,
   RobotState,
   ServerMessage,
+  SettingsMessage,
 } from "@fleet/shared";
 import { backoffDelay } from "./backoff";
 import { Emitter } from "./emitter";
@@ -32,6 +33,7 @@ export class WebSocketFleetSource implements FleetSource {
   private readonly delta = new Emitter<DeltaBatch>();
   private readonly alert = new Emitter<AlertMessage>();
   private readonly ack = new Emitter<AckMessage>();
+  private readonly settings = new Emitter<SettingsMessage>();
   private readonly status = new Emitter<ConnectionStatus>();
 
   private readonly createSocket: (url: string) => SocketLike;
@@ -77,6 +79,7 @@ export class WebSocketFleetSource implements FleetSource {
   onAlert = (l: (alert: AlertMessage) => void) => this.alert.on(l);
   onAck = (l: (ack: AckMessage) => void) => this.ack.on(l);
   onStatus = (l: (status: ConnectionStatus) => void) => this.status.on(l);
+  onSettings = (l: (settings: SettingsMessage) => void) => this.settings.on(l);
 
   sendCommand(command: CommandMessage): boolean {
     return this.send(command);
@@ -84,6 +87,10 @@ export class WebSocketFleetSource implements FleetSource {
 
   reset(robotCount: number): boolean {
     return this.send({ type: "reset", robotCount });
+  }
+
+  setChaos(enabled: boolean): boolean {
+    return this.send({ type: "chaos", enabled });
   }
 
   private send(message: ClientMessage): boolean {
@@ -184,6 +191,9 @@ export class WebSocketFleetSource implements FleetSource {
         break;
       case "ack":
         this.ack.emit(message);
+        break;
+      case "settings":
+        this.settings.emit(message);
         break;
       default:
         console.warn("[fleet] ignoring unknown message", message);

@@ -83,7 +83,8 @@ describe("fleet server", () => {
       robotCount: 1,
       seed: 1,
       ackDelayMs: [10, 10],
-      chaos: { dropDelta: () => false, disconnect: () => false, ackDelay: () => null },
+      chaos: true,
+      chaosRates: { dropDelta: () => false, disconnect: () => false, ackDelay: () => null },
     });
     const client = await connect(server.port);
     client.ws.send(
@@ -128,13 +129,45 @@ describe("fleet server", () => {
   });
 
   it("ignores resets when they are not allowed", async () => {
-    server = await startFleetServer({ port: 0, robotCount: 4, seed: 1, allowReset: false });
+    server = await startFleetServer({ port: 0, robotCount: 4, seed: 1, devControls: false });
     const client = await connect(server.port);
     await client.waitFor(isType("snapshot"));
     client.messages.length = 0;
     client.ws.send(JSON.stringify({ type: "reset", robotCount: 9 }));
     await new Promise((r) => setTimeout(r, 300));
     expect(client.messages.some((m) => m.type === "snapshot")).toBe(false);
+    client.ws.close();
+  });
+
+  it("sends the settings after the snapshot, and to everyone when chaos is toggled", async () => {
+    server = await startFleetServer({ port: 0, robotCount: 2, seed: 1 });
+    const a = await connect(server.port);
+    const b = await connect(server.port);
+    expect(await a.waitFor(isType("settings"))).toEqual({
+      type: "settings",
+      chaos: false,
+      devControls: true,
+    });
+    expect(a.messages.findIndex((m) => m.type === "settings")).toBe(1); // right after the snapshot
+    await b.waitFor(isType("settings"));
+    a.messages.length = 0;
+    b.messages.length = 0;
+
+    a.ws.send(JSON.stringify({ type: "chaos", enabled: true }));
+    expect((await b.waitFor(isType("settings"))).chaos).toBe(true);
+    expect((await a.waitFor(isType("settings"))).chaos).toBe(true);
+    a.ws.close();
+    b.ws.close();
+  });
+
+  it("ignores a chaos toggle when dev controls are off", async () => {
+    server = await startFleetServer({ port: 0, robotCount: 2, seed: 1, devControls: false });
+    const client = await connect(server.port);
+    expect((await client.waitFor(isType("settings"))).devControls).toBe(false);
+    client.messages.length = 0;
+    client.ws.send(JSON.stringify({ type: "chaos", enabled: true }));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(client.messages.some((m) => m.type === "settings")).toBe(false);
     client.ws.close();
   });
 });

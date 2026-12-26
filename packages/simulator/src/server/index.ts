@@ -1,5 +1,4 @@
 // Node entry point: reads env config and starts the WebSocket server.
-import { createChaos } from "./chaos";
 import { readConfig } from "./config";
 import { startFleetServer } from "./fleet-server";
 
@@ -11,8 +10,8 @@ async function main() {
     port: config.port,
     robotCount: config.robotCount,
     ...(config.seed === undefined ? {} : { seed: config.seed }),
-    chaos: config.chaos ? createChaos() : null,
-    allowReset: config.allowReset,
+    chaos: config.chaos,
+    devControls: config.devControls,
     log,
   });
 

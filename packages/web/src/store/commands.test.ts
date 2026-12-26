@@ -71,7 +71,9 @@ function fakeSource(connected = true) {
         onAck = null;
       };
     },
+    onSettings: noop,
     reset: () => false,
+    setChaos: () => false,
     sendCommand: (command) => {
       if (connected) sent.push(command);
       return connected;

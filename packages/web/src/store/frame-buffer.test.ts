@@ -98,9 +98,11 @@ describe("connectFleet", () => {
       onDelta: on("delta"),
       onAlert: on("alert"),
       onAck: on("ack"),
+      onSettings: on("settings"),
       onStatus: on("status"),
       sendCommand: () => false,
       reset: () => false,
+      setChaos: () => false,
     };
     const emit = (name: string, value: unknown) => listeners[name]?.(value as never);
 
