@@ -22,6 +22,12 @@ export const SIM = {
   offlineDurationMs: [15_000, 45_000],
   /** Chance that a command is rejected with "busy", to exercise the UI's failure path. */
   commandRejectChance: 0.05,
+  /**
+   * Each tick, 1/N of the robots send every field, not just changed ones, so
+   * a client that missed a delta (CHAOS drops them) heals within N ticks
+   * (5 s at 10 Hz). Costs about 3% extra bandwidth at 1,000 robots.
+   */
+  fullRefreshTicks: 50,
   /** Robots with no changes still send lastSeen this often, so clients can detect stale ones. */
   heartbeatMs: 1000,
   /** Cap on a single step, so a stalled event loop doesn't teleport robots. */

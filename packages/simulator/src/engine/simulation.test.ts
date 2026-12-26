@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SIM } from "./config";
 import { createSimulation, getSnapshot, tick } from "./simulation";
 import type { Simulation } from "./types";
 
@@ -69,6 +70,7 @@ describe("tick", () => {
     sim.rng = calm;
     robot(sim).paused = true;
     run(sim, 20); // let it come to rest
+    tick(sim, sim.now + 100); // flush a heartbeat if one happens to be due
 
     const { updates } = tick(sim, sim.now + 100);
     expect(updates).toEqual([]); // nothing changed, heartbeat not yet due
@@ -83,6 +85,20 @@ describe("tick", () => {
     expect(updates.length).toBeGreaterThanOrEqual(2);
     expect(updates.length).toBeLessThanOrEqual(4);
     for (const u of updates) expect(Object.keys(u).sort()).toEqual(["id", "lastSeen"]);
+  });
+
+  it("resends every robot's full state over a rolling window, so missed deltas heal", () => {
+    const sim = createSimulation({ robotCount: 120, seed: 3, now: T0 });
+    sim.rng = calm;
+    for (const r of sim.robots) r.paused = true;
+    run(sim, 20); // come to rest: from here on, plain diffs would carry no status or task
+
+    const refreshed = new Set<string>();
+    for (const { updates } of run(sim, SIM.fullRefreshTicks)) {
+      for (const u of updates)
+        if (u.status !== undefined && u.task !== undefined) refreshed.add(u.id);
+    }
+    expect(refreshed.size).toBe(120);
   });
 
   it("sends a low-battery robot to a dock, charges it, then puts it back to work", () => {

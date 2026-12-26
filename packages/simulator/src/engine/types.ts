@@ -47,6 +47,8 @@ export interface Simulation {
   /** Simulation clock (ms timestamp of the last tick). */
   now: number;
   alertSeq: number;
+  /** Ticks so far; picks which robots get a full refresh this tick. */
+  tickCount: number;
   /** Alerts raised since the last tick() returned. */
   pendingAlerts: AlertMessage[];
 }

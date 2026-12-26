@@ -36,7 +36,8 @@ function describe(command: TrackedCommand): string {
     case "failed":
       return `${what}: failed, ${command.reason ?? "rejected"}${late}`;
     case "timedout":
-      return `${what}: no reply after 5 s`;
+      // The server may have applied it and only the reply was lost, so don't imply it failed.
+      return `${what}: no reply after 5 s, it may still have been applied`;
   }
 }
 

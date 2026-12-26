@@ -39,6 +39,7 @@ export function createSimulation({
     slotsPerDock: 1,
     now,
     alertSeq: 0,
+    tickCount: 0,
     pendingAlerts: [],
   };
   sim.slotsPerDock = slotsPerDock(robotCount, sim.docks.length);
@@ -59,10 +60,11 @@ export function tick(sim: Simulation, now: number): TickResult {
   const dtMs = Math.min(Math.max(now - sim.now, 0), SIM.maxStepMs);
   sim.now = now;
   const updates: RobotUpdate[] = [];
-  for (const r of sim.robots) {
+  const refreshSlice = sim.tickCount++ % SIM.fullRefreshTicks;
+  for (const [i, r] of sim.robots.entries()) {
     stepRobot(sim, r, dtMs);
     publish(r);
-    const update = diff(r, now);
+    const update = diff(r, now, i % SIM.fullRefreshTicks === refreshSlice);
     if (update) updates.push(update);
   }
   const alerts = sim.pendingAlerts;
@@ -129,12 +131,13 @@ function publish(r: SimRobot): void {
 
 const DIFF_FIELDS = ["x", "y", "heading", "battery", "speed", "status", "task"] as const;
 
-function diff(r: SimRobot, now: number): RobotUpdate | null {
+/** Changed fields only, or every field when `full` (the rolling refresh). Offline robots stay silent. */
+function diff(r: SimRobot, now: number, full: boolean): RobotUpdate | null {
   if (r.fault === "offline") return null;
   const update: RobotUpdate = { id: r.state.id };
   let changed = false;
   for (const key of DIFF_FIELDS) {
-    if (r.state[key] !== r.sent[key]) {
+    if (full || r.state[key] !== r.sent[key]) {
       setField(update, key, r.state[key]);
       changed = true;
     }

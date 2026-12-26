@@ -3,7 +3,8 @@
 
 export const CHAOS_RATES = {
   /** Per client, per tick. Deltas carry absolute values, so a lost one only
-   * leaves fields stale until they next change (or the next snapshot). */
+   * leaves fields stale until they change again or the engine's rolling full
+   * refresh resends them (within 5 s; see SIM.fullRefreshTicks). */
   dropDelta: 0.05,
   /** Per client, per second: about one forced disconnect a minute. */
   disconnectPerSec: 1 / 60,
