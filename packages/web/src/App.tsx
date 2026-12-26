@@ -1,27 +1,37 @@
 import { useEffect } from "react";
 import { RobotTable } from "./components/RobotTable";
+import { TopBar } from "./components/TopBar";
 import type { FleetSource } from "./fleet-source";
 import { FleetMap } from "./map/FleetMap";
 import { connectFleet } from "./store/connect-fleet";
-import { useFleet } from "./store/fleet-store";
 
 export function App({ source }: { source: FleetSource }) {
   useEffect(() => connectFleet(source), [source]);
 
-  // Both selectors return primitives, so this only re-renders when they change.
-  const connection = useFleet((s) => s.connection);
-  const robotCount = useFleet((s) => s.robots.size);
-
+  // Full-height console: top bar, then the map beside a sidebar. Only the
+  // sidebar scrolls; the page itself never does.
   return (
-    <main className="min-h-screen bg-slate-950 p-6 text-slate-200">
-      <h1 className="text-xl font-semibold">Fleet Dashboard</h1>
-      <p className="mb-4 text-slate-400">
-        Connection: {connection} · {robotCount} robots
-      </p>
-      <div className="mb-6 h-[60vh] overflow-hidden rounded-lg border border-slate-800">
-        <FleetMap />
+    <div className="flex h-screen flex-col bg-slate-950 text-slate-200">
+      <TopBar />
+      <div className="flex min-h-0 flex-1">
+        <main className="min-w-0 flex-1 p-3">
+          <div className="h-full overflow-hidden rounded-lg border border-slate-800">
+            <FleetMap />
+          </div>
+        </main>
+        <aside
+          aria-label="Fleet"
+          className="flex w-96 shrink-0 flex-col border-l border-slate-800 bg-slate-900/40"
+        >
+          <h2 className="px-4 pt-3 pb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">
+            Fleet
+          </h2>
+          {/* Temporary: the wide Phase 1 table scrolls sideways here until step 2's list replaces it. */}
+          <div className="min-h-0 flex-1 overflow-auto">
+            <RobotTable />
+          </div>
+        </aside>
       </div>
-      <RobotTable />
-    </main>
+    </div>
   );
 }

@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+:root {
+  /* Dark native controls and scrollbars, to match the console. */
+  color-scheme: dark;
+}

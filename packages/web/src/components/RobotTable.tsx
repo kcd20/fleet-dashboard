@@ -20,8 +20,8 @@ export function RobotTable() {
   const now = Date.now();
 
   return (
-    <table className="text-left text-sm tabular-nums">
-      <thead className="text-slate-400">
+    <table className="text-left text-xs whitespace-nowrap tabular-nums">
+      <thead className="sticky top-0 bg-slate-900 text-slate-400">
         <tr>
           <Th>Name</Th>
           <Th>Status</Th>
