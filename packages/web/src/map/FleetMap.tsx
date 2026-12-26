@@ -53,7 +53,7 @@ export function FleetMap() {
       <button
         type="button"
         onClick={() => rendererRef.current?.resetView()}
-        className="absolute top-2 right-2 rounded border border-slate-700 bg-slate-900/80 px-2 py-1 text-xs text-slate-300 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-sky-400"
+        className="absolute bottom-2 left-2 rounded border border-slate-700 bg-slate-900/80 px-2 py-1 text-xs text-slate-300 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-sky-400"
       >
         Reset view
       </button>

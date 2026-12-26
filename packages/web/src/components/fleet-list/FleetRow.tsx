@@ -1,23 +1,10 @@
 import type { RobotState, RobotStatus } from "@fleet/shared";
 import { memo } from "react";
 import { STATUS_COLORS } from "../../map/colors";
+import { batteryColor, STATUS_LABEL } from "../status";
 
 /** Fixed row height keeps the virtualizer simple and scrolling exact. */
 export const ROW_HEIGHT = 52;
-
-const STATUS_LABEL: Record<RobotStatus, string> = {
-  moving: "Moving",
-  idle: "Idle",
-  charging: "Charging",
-  error: "Error",
-  offline: "Offline",
-};
-
-function batteryColor(battery: number): string {
-  if (battery < 15) return "bg-red-400";
-  if (battery < 30) return "bg-amber-400";
-  return "bg-emerald-400";
-}
 
 /**
  * One robot in the list. memo with plain props: the store keeps unchanged
