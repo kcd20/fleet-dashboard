@@ -93,4 +93,48 @@ describe("fleet server", () => {
     expect(client.messages.some((m) => m.type === "ack")).toBe(false);
     client.ws.close();
   });
+
+  it("resets to a new robot count and sends every client a fresh snapshot", async () => {
+    server = await startFleetServer({ port: 0, robotCount: 5, seed: 1 });
+    const a = await connect(server.port);
+    const b = await connect(server.port);
+    await a.waitFor(isType("snapshot"));
+    await b.waitFor(isType("snapshot"));
+    a.messages.length = 0;
+    b.messages.length = 0;
+
+    a.ws.send(JSON.stringify({ type: "reset", robotCount: 12 }));
+    expect((await a.waitFor(isType("snapshot"))).robots).toHaveLength(12);
+    expect((await b.waitFor(isType("snapshot"))).robots).toHaveLength(12);
+    a.ws.close();
+    b.ws.close();
+  });
+
+  it("fails commands that were in flight when the simulation was reset", async () => {
+    server = await startFleetServer({ port: 0, robotCount: 3, seed: 1, ackDelayMs: [100, 100] });
+    const client = await connect(server.port);
+    client.ws.send(
+      JSON.stringify({ type: "command", commandId: "c9", robotId: "robot-1", action: "pause" }),
+    );
+    client.ws.send(JSON.stringify({ type: "reset", robotCount: 3 }));
+    const ack = await client.waitFor(isType("ack"));
+    expect(ack).toEqual({
+      type: "ack",
+      commandId: "c9",
+      ok: false,
+      reason: "Simulation was reset",
+    });
+    client.ws.close();
+  });
+
+  it("ignores resets when they are not allowed", async () => {
+    server = await startFleetServer({ port: 0, robotCount: 4, seed: 1, allowReset: false });
+    const client = await connect(server.port);
+    await client.waitFor(isType("snapshot"));
+    client.messages.length = 0;
+    client.ws.send(JSON.stringify({ type: "reset", robotCount: 9 }));
+    await new Promise((r) => setTimeout(r, 300));
+    expect(client.messages.some((m) => m.type === "snapshot")).toBe(false);
+    client.ws.close();
+  });
 });

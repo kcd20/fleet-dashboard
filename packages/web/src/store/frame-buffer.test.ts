@@ -100,6 +100,7 @@ describe("connectFleet", () => {
       onAck: on("ack"),
       onStatus: on("status"),
       sendCommand: () => false,
+      reset: () => false,
     };
     const emit = (name: string, value: unknown) => listeners[name]?.(value as never);
 

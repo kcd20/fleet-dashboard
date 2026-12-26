@@ -1,4 +1,4 @@
-import type { AckMessage, ClientMessage, ServerMessage } from "@fleet/shared";
+import type { AckMessage, CommandMessage, ServerMessage } from "@fleet/shared";
 import { WebSocket, WebSocketServer } from "ws";
 import { applyCommand, createSimulation, getSnapshot, tick } from "../engine";
 import type { Chaos } from "./chaos";
@@ -13,6 +13,8 @@ export interface FleetServerOptions {
   tickMs?: number;
   /** Simulated command latency before the command is applied and acked. */
   ackDelayMs?: readonly [number, number];
+  /** Accept reset messages (change the robot count). Default true. */
+  allowReset?: boolean;
   log?: (message: string) => void;
 }
 
@@ -27,9 +29,20 @@ export interface FleetServer {
 const MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
 
 export async function startFleetServer(options: FleetServerOptions): Promise<FleetServer> {
-  const { robotCount, seed, chaos = null, tickMs = 100, ackDelayMs = [200, 800] } = options;
+  const {
+    robotCount,
+    seed,
+    chaos = null,
+    tickMs = 100,
+    ackDelayMs = [200, 800],
+    allowReset = true,
+  } = options;
   const log = options.log ?? (() => {});
-  const sim = createSimulation(seed === undefined ? { robotCount } : { robotCount, seed });
+  const newSimulation = (count: number) =>
+    createSimulation(seed === undefined ? { robotCount: count } : { robotCount: count, seed });
+  let sim = newSimulation(robotCount);
+  /** Bumped on every reset, so commands sent before it don't land on the new fleet. */
+  let generation = 0;
   const timers = new Set<NodeJS.Timeout>();
 
   const wss = new WebSocketServer({ port: options.port, maxPayload: 64 * 1024 });
@@ -52,10 +65,14 @@ export async function startFleetServer(options: FleetServerOptions): Promise<Fle
     }
   };
 
-  const handleCommand = (ws: WebSocket, command: ClientMessage) => {
+  const handleCommand = (ws: WebSocket, command: CommandMessage) => {
     const delay = ackDelayMs[0] + Math.random() * (ackDelayMs[1] - ackDelayMs[0]);
+    const sentIn = generation;
     later(delay, () => {
-      const result = applyCommand(sim, command);
+      const result =
+        sentIn === generation
+          ? applyCommand(sim, command)
+          : { ok: false as const, reason: "Simulation was reset" };
       const ack: AckMessage = result.ok
         ? { type: "ack", commandId: command.commandId, ok: true }
         : { type: "ack", commandId: command.commandId, ok: false, reason: result.reason };
@@ -67,14 +84,31 @@ export async function startFleetServer(options: FleetServerOptions): Promise<Fle
     });
   };
 
+  const handleReset = (count: number) => {
+    if (!allowReset) {
+      log(`reset to ${count} robots refused (ALLOW_RESET is off)`);
+      return;
+    }
+    sim = newSimulation(count);
+    generation++;
+    log(`reset to ${count} robots`);
+    const snapshot = JSON.stringify({
+      type: "snapshot",
+      robots: getSnapshot(sim),
+    } satisfies ServerMessage);
+    for (const ws of wss.clients) send(ws, snapshot);
+  };
+
   wss.on("connection", (ws) => {
     log(`client connected (${wss.clients.size} total)`);
     send(ws, { type: "snapshot", robots: getSnapshot(sim) });
     ws.on("message", (data, isBinary) => {
       if (isBinary) return;
       const parsed = parseClientMessage(rawToString(data));
-      if (parsed.ok) handleCommand(ws, parsed.message);
-      else if (parsed.commandId !== undefined) {
+      if (parsed.ok) {
+        if (parsed.message.type === "reset") handleReset(parsed.message.robotCount);
+        else handleCommand(ws, parsed.message);
+      } else if (parsed.commandId !== undefined) {
         send(ws, { type: "ack", commandId: parsed.commandId, ok: false, reason: parsed.reason });
       }
     });

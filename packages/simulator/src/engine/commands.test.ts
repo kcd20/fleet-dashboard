@@ -1,4 +1,4 @@
-import type { ClientMessage } from "@fleet/shared";
+import type { CommandMessage } from "@fleet/shared";
 import { describe, expect, it } from "vitest";
 import { applyCommand } from "./commands";
 import { createSimulation, tick } from "./simulation";
@@ -17,9 +17,9 @@ function run(sim: Simulation, count: number) {
 }
 
 const cmd = (
-  action: ClientMessage["action"],
-  extra: Partial<ClientMessage> = {},
-): ClientMessage => ({
+  action: CommandMessage["action"],
+  extra: Partial<CommandMessage> = {},
+): CommandMessage => ({
   type: "command",
   commandId: "c1",
   robotId: "robot-1",

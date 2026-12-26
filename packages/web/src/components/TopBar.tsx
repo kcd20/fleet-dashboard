@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import { ConnectionBadge } from "./ConnectionBadge";
 import { FleetSummary } from "./FleetSummary";
 
-export function TopBar() {
+/** `tools` is an optional slot beside the connection badge (the dev menu). */
+export function TopBar({ tools }: { tools?: ReactNode }) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-8 border-b border-slate-800 bg-slate-950 px-4">
       <div className="flex items-center gap-2">
@@ -17,7 +19,8 @@ export function TopBar() {
         <h1 className="text-sm font-semibold tracking-wide text-slate-100">Fleet Ops</h1>
       </div>
       <FleetSummary />
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-3">
+        {tools}
         <ConnectionBadge />
       </div>
     </header>

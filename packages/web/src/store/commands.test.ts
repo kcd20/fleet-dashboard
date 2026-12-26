@@ -1,4 +1,4 @@
-import type { AckMessage, ClientMessage } from "@fleet/shared";
+import type { AckMessage, CommandMessage } from "@fleet/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStore } from "zustand/vanilla";
 import type { FleetSource } from "../fleet-source/types";
@@ -56,7 +56,7 @@ describe("command lifecycle", () => {
 /** Just enough FleetSource to send commands and push acks. */
 function fakeSource(connected = true) {
   let onAck: ((ack: AckMessage) => void) | null = null;
-  const sent: ClientMessage[] = [];
+  const sent: CommandMessage[] = [];
   const noop = () => () => {};
   const source: FleetSource = {
     connect: () => {},
@@ -71,6 +71,7 @@ function fakeSource(connected = true) {
         onAck = null;
       };
     },
+    reset: () => false,
     sendCommand: (command) => {
       if (connected) sent.push(command);
       return connected;

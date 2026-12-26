@@ -40,4 +40,15 @@ describe("parseClientMessage", () => {
     expect(parse({ ...valid, target: { x: "1", y: 2 } })).toMatchObject({ ok: false });
     expect(parseClientMessage(JSON.stringify("just a string"))).toMatchObject({ ok: false });
   });
+
+  it("accepts a reset with a sensible robot count", () => {
+    expect(parse({ type: "reset", robotCount: 200 })).toEqual({
+      ok: true,
+      message: { type: "reset", robotCount: 200 },
+    });
+    expect(parse({ type: "reset", robotCount: 0 })).toMatchObject({ ok: false });
+    expect(parse({ type: "reset", robotCount: 2.5 })).toMatchObject({ ok: false });
+    expect(parse({ type: "reset", robotCount: 1e6 })).toMatchObject({ ok: false });
+    expect(parse({ type: "reset" })).toMatchObject({ ok: false });
+  });
 });

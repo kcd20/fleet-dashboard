@@ -1,4 +1,4 @@
-import type { ClientMessage } from "@fleet/shared";
+import type { CommandMessage } from "@fleet/shared";
 import type { StoreApi } from "zustand";
 import type { FleetSource } from "../fleet-source/types";
 import { useCommands } from "./command-store";
@@ -31,7 +31,7 @@ export function connectCommands(
 
   const send: SendCommand = (robotId, action, target) => {
     const id = newId();
-    const message: ClientMessage = { type: "command", commandId: id, robotId, action };
+    const message: CommandMessage = { type: "command", commandId: id, robotId, action };
     if (target) message.target = target;
     const sent = source.sendCommand(message);
     const tracked: TrackedCommand = { id, robotId, action, status: "pending", sentAt: now() };

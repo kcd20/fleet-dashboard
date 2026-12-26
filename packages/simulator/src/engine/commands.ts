@@ -1,4 +1,4 @@
-import type { ClientMessage } from "@fleet/shared";
+import type { CommandMessage } from "@fleet/shared";
 import { SIM } from "./config";
 import { reserveNearestDock } from "./docks";
 import { nearestWaypoint } from "./graph";
@@ -14,7 +14,7 @@ const OK: CommandResult = { ok: true };
  * Applies an operator command. The server decides *when* (after a simulated
  * network delay) and turns the result into an ack; this only decides *what*.
  */
-export function applyCommand(sim: Simulation, cmd: ClientMessage): CommandResult {
+export function applyCommand(sim: Simulation, cmd: CommandMessage): CommandResult {
   const r = sim.byId.get(cmd.robotId);
   if (!r) return fail("Unknown robot");
   if (r.fault === "offline") return fail("Robot is offline");

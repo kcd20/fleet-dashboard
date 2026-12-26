@@ -1,7 +1,7 @@
 import type {
   AckMessage,
   AlertMessage,
-  ClientMessage,
+  CommandMessage,
   RobotState,
   RobotUpdate,
 } from "@fleet/shared";
@@ -30,5 +30,7 @@ export interface FleetSource {
   onAck(listener: (ack: AckMessage) => void): Unsubscribe;
   onStatus(listener: (status: ConnectionStatus) => void): Unsubscribe;
   /** Returns false if there is no open connection, so nothing was sent. */
-  sendCommand(command: ClientMessage): boolean;
+  sendCommand(command: CommandMessage): boolean;
+  /** Dev tool: restart the simulation with this many robots. False if not connected. */
+  reset(robotCount: number): boolean;
 }

@@ -12,6 +12,7 @@ async function main() {
     robotCount: config.robotCount,
     ...(config.seed === undefined ? {} : { seed: config.seed }),
     chaos: config.chaos ? createChaos() : null,
+    allowReset: config.allowReset,
     log,
   });
 

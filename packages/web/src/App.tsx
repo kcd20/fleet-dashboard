@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { AlertToasts } from "./components/alerts/AlertToasts";
+import { DEV_TOOLS_ENABLED } from "./components/dev/dev-tools";
+import { DevMenu } from "./components/dev/DevMenu";
 import { RobotDetail } from "./components/robot-detail/RobotDetail";
 import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
@@ -19,7 +21,7 @@ export function App({ source }: { source: FleetSource }) {
   // sidebar scrolls; the page itself never does.
   return (
     <div className="flex h-screen flex-col bg-slate-950 text-slate-200">
-      <TopBar />
+      <TopBar tools={DEV_TOOLS_ENABLED ? <DevMenu source={source} /> : null} />
       <div className="flex min-h-0 flex-1">
         <main className="min-w-0 flex-1 p-3">
           <div className="relative h-full overflow-hidden rounded-lg border border-slate-800">

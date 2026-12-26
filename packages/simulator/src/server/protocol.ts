@@ -1,4 +1,5 @@
-import type { ClientMessage } from "@fleet/shared";
+import type { ClientMessage, CommandMessage } from "@fleet/shared";
+import { MAX_ROBOT_COUNT } from "./config";
 
 export type ParseResult =
   { ok: true; message: ClientMessage } | { ok: false; reason: string; commandId?: string };
@@ -8,7 +9,7 @@ const ACTIONS: readonly string[] = [
   "resume",
   "dock",
   "goto",
-] satisfies ClientMessage["action"][];
+] satisfies CommandMessage["action"][];
 
 /**
  * Validates a raw message from a client. Anything arriving over the network
@@ -28,14 +29,26 @@ export function parseClientMessage(raw: string): ParseResult {
   const fail = (reason: string): ParseResult =>
     commandId === undefined ? { ok: false, reason } : { ok: false, reason, commandId };
 
+  if (data.type === "reset") {
+    const count = data.robotCount;
+    if (
+      typeof count !== "number" ||
+      !Number.isInteger(count) ||
+      count < 1 ||
+      count > MAX_ROBOT_COUNT
+    ) {
+      return fail(`robotCount must be a whole number from 1 to ${MAX_ROBOT_COUNT}`);
+    }
+    return { ok: true, message: { type: "reset", robotCount: count } };
+  }
   if (data.type !== "command") return fail("Unknown message type");
   if (commandId === undefined || commandId === "") return fail("Missing commandId");
   if (typeof data.robotId !== "string") return fail("Missing robotId");
   if (typeof data.action !== "string" || !ACTIONS.includes(data.action)) {
     return fail("Unknown action");
   }
-  const action = data.action as ClientMessage["action"];
-  const message: ClientMessage = { type: "command", commandId, robotId: data.robotId, action };
+  const action = data.action as CommandMessage["action"];
+  const message: CommandMessage = { type: "command", commandId, robotId: data.robotId, action };
 
   if (data.target !== undefined) {
     const t = data.target;

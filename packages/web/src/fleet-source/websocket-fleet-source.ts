@@ -2,6 +2,7 @@ import type {
   AckMessage,
   AlertMessage,
   ClientMessage,
+  CommandMessage,
   RobotState,
   ServerMessage,
 } from "@fleet/shared";
@@ -77,9 +78,17 @@ export class WebSocketFleetSource implements FleetSource {
   onAck = (l: (ack: AckMessage) => void) => this.ack.on(l);
   onStatus = (l: (status: ConnectionStatus) => void) => this.status.on(l);
 
-  sendCommand(command: ClientMessage): boolean {
+  sendCommand(command: CommandMessage): boolean {
+    return this.send(command);
+  }
+
+  reset(robotCount: number): boolean {
+    return this.send({ type: "reset", robotCount });
+  }
+
+  private send(message: ClientMessage): boolean {
     if (this.socket?.readyState !== OPEN || this.currentStatus !== "live") return false;
-    this.socket.send(JSON.stringify(command));
+    this.socket.send(JSON.stringify(message));
     return true;
   }
 

@@ -143,6 +143,15 @@ describe("WebSocketFleetSource", () => {
     expect(latest().sent).toEqual([JSON.stringify(cmd)]);
   });
 
+  it("sends a reset only while live", () => {
+    const { source, latest } = setup();
+    source.connect();
+    expect(source.reset(200)).toBe(false);
+    latest().open();
+    expect(source.reset(200)).toBe(true);
+    expect(latest().sent).toEqual([JSON.stringify({ type: "reset", robotCount: 200 })]);
+  });
+
   it("closes a still-connecting socket only once it opens, and ignores its messages", () => {
     const { source, sockets, statuses } = setup();
     const snapshots = vi.fn();

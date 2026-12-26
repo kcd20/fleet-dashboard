@@ -3,16 +3,19 @@ import { readConfig } from "./config";
 
 describe("readConfig", () => {
   it("uses defaults when nothing is set", () => {
-    expect(readConfig({})).toEqual({ port: 8080, robotCount: 50, chaos: false });
+    expect(readConfig({})).toEqual({ port: 8080, robotCount: 50, chaos: false, allowReset: true });
   });
 
   it("reads every variable", () => {
-    expect(readConfig({ PORT: "9000", ROBOT_COUNT: "1000", CHAOS: "true", SEED: "42" })).toEqual({
-      port: 9000,
-      robotCount: 1000,
-      chaos: true,
-      seed: 42,
-    });
+    expect(
+      readConfig({
+        PORT: "9000",
+        ROBOT_COUNT: "1000",
+        CHAOS: "true",
+        ALLOW_RESET: "false",
+        SEED: "42",
+      }),
+    ).toEqual({ port: 9000, robotCount: 1000, chaos: true, allowReset: false, seed: 42 });
   });
 
   it("treats anything but true/1 as chaos off", () => {
