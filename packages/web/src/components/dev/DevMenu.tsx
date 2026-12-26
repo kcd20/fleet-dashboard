@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FleetSource } from "../../fleet-source";
 import { useFleet } from "../../store/fleet-store";
+import { setShowFps, useUi } from "../../store/ui-store";
 import { useThrottledFleet } from "../../store/use-throttled-fleet";
 
 /** SPEC: the dev panel offers these fleet sizes. */
@@ -58,6 +59,7 @@ export function DevMenu({ source }: { source: FleetSource }) {
           className="absolute top-full right-0 z-20 mt-2 w-72 rounded-lg border border-slate-700 bg-slate-900 p-3 shadow-xl"
         >
           <RobotCountControl source={source} />
+          <FpsToggle />
         </div>
       )}
     </div>
@@ -116,5 +118,20 @@ function RobotCountControl({ source }: { source: FleetSource }) {
               : `${count} robots. Changing this restarts the simulation for everyone.`}
       </p>
     </div>
+  );
+}
+
+function FpsToggle() {
+  const showFps = useUi((s) => s.showFps);
+  return (
+    <label className="mt-3 flex cursor-pointer items-center gap-2 border-t border-slate-800 pt-3 text-xs text-slate-300">
+      <input
+        type="checkbox"
+        checked={showFps}
+        onChange={(e) => setShowFps(e.target.checked)}
+        className="size-3.5 accent-sky-400"
+      />
+      Show FPS overlay
+    </label>
   );
 }

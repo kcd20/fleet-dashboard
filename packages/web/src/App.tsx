@@ -7,12 +7,15 @@ import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import type { FleetSource } from "./fleet-source";
 import { FleetMap } from "./map/FleetMap";
+import { FpsOverlay } from "./map/FpsOverlay";
 import { connectCommands } from "./store/connect-commands";
 import { connectFleet } from "./store/connect-fleet";
 import { useFleet } from "./store/fleet-store";
 import { fleetHistory, startHistorySampler } from "./store/history";
+import { useUi } from "./store/ui-store";
 
 export function App({ source }: { source: FleetSource }) {
+  const showFps = useUi((s) => s.showFps) && DEV_TOOLS_ENABLED;
   useEffect(() => connectFleet(source), [source]);
   useEffect(() => connectCommands(source), [source]);
   useEffect(() => startHistorySampler(fleetHistory, () => useFleet.getState()), []);
@@ -27,6 +30,7 @@ export function App({ source }: { source: FleetSource }) {
           <div className="relative h-full overflow-hidden rounded-lg border border-slate-800">
             <FleetMap />
             <AlertToasts />
+            {showFps && <FpsOverlay />}
             {/* Floats over the map so opening it doesn't resize the canvas. */}
             <div className="pointer-events-none absolute inset-y-2 right-2 flex items-start">
               <div className="pointer-events-auto max-h-full">
