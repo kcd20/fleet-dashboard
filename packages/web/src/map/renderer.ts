@@ -30,6 +30,10 @@ export interface MapRendererOptions {
   /** Read every frame, like getState. */
   getSelectedId: () => string | null;
   onSelect: (id: string | null) => void;
+  /** Read on each click: when true, a click picks a floor position instead of selecting. */
+  isPicking: () => boolean;
+  /** A floor position (metres) clicked while picking. */
+  onPick: (at: Point) => void;
   /** An element the renderer positions and fills as the hover tooltip. */
   tooltip: HTMLElement;
 }
@@ -47,7 +51,15 @@ export interface MapRenderer {
  */
 export function createMapRenderer(
   canvas: HTMLCanvasElement,
-  { layout, getState, getSelectedId, onSelect, tooltip: tooltipEl }: MapRendererOptions,
+  {
+    layout,
+    getState,
+    getSelectedId,
+    onSelect,
+    isPicking,
+    onPick,
+    tooltip: tooltipEl,
+  }: MapRendererOptions,
 ): MapRenderer {
   // alpha: false lets the browser skip compositing the canvas with the page behind it.
   const ctx = canvas.getContext("2d", { alpha: false });
@@ -95,8 +107,11 @@ export function createMapRenderer(
       userMoved = false;
       camera = fitCamera(layout, view);
     },
-    // Clicking empty floor clears the selection.
-    click: (at) => onSelect(robotAt(at)?.id ?? null),
+    click: (at) => {
+      if (isPicking()) onPick(screenToWorld(camera, at));
+      // Clicking empty floor clears the selection.
+      else onSelect(robotAt(at)?.id ?? null);
+    },
     hover: (at) => {
       pointer = at;
     },
@@ -134,7 +149,14 @@ export function createMapRenderer(
 
     // Re-checked every frame: robots move under a still cursor.
     const hovered = pointer ? robotAt(pointer) : null;
-    const cursor = hovered ? "pointer" : canvas.style.cursor === "grabbing" ? "grabbing" : "";
+    const cursor =
+      canvas.style.cursor === "grabbing"
+        ? "grabbing"
+        : isPicking()
+          ? "crosshair"
+          : hovered
+            ? "pointer"
+            : "";
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     tooltip.update(
       hovered ? (robots.get(hovered.id) ?? null) : null,

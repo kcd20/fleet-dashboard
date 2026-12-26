@@ -1,9 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useFleet } from "../store/fleet-store";
+import { cancelPicking, useCommands } from "../store/command-store";
 import { useSelection } from "../store/selection-store";
 import { warehouseLayout } from "./layout";
 import { createMapRenderer } from "./renderer";
 import type { MapRenderer } from "./renderer";
+
+function isPickingForSelected(): boolean {
+  const { pickingFor } = useCommands.getState();
+  return pickingFor !== null && pickingFor === useSelection.getState().selectedId;
+}
 
 /**
  * Mounts the canvas and hands it to the renderer. This component subscribes
@@ -24,6 +30,17 @@ export function FleetMap() {
       getState: () => useFleet.getState(),
       getSelectedId: () => useSelection.getState().selectedId,
       onSelect: (id) => useSelection.getState().select(id),
+      // Picking only counts for the robot still selected; selecting another robot ends it.
+      isPicking: () => isPickingForSelected(),
+      onPick: (at) => {
+        const robotId = isPickingForSelected() ? useCommands.getState().pickingFor : null;
+        cancelPicking();
+        if (robotId) {
+          // Decimetres are plenty: the server snaps the target to the nearest waypoint.
+          const target = { x: Math.round(at.x * 10) / 10, y: Math.round(at.y * 10) / 10 };
+          useCommands.getState().send?.(robotId, "goto", target);
+        }
+      },
       tooltip,
     });
     rendererRef.current = renderer;

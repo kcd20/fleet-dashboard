@@ -4,12 +4,14 @@ import { RobotDetail } from "./components/robot-detail/RobotDetail";
 import { TopBar } from "./components/TopBar";
 import type { FleetSource } from "./fleet-source";
 import { FleetMap } from "./map/FleetMap";
+import { connectCommands } from "./store/connect-commands";
 import { connectFleet } from "./store/connect-fleet";
 import { useFleet } from "./store/fleet-store";
 import { fleetHistory, startHistorySampler } from "./store/history";
 
 export function App({ source }: { source: FleetSource }) {
   useEffect(() => connectFleet(source), [source]);
+  useEffect(() => connectCommands(source), [source]);
   useEffect(() => startHistorySampler(fleetHistory, () => useFleet.getState()), []);
 
   // Full-height console: top bar, then the map beside a sidebar. Only the

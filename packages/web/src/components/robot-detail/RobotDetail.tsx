@@ -6,6 +6,7 @@ import { useThrottledFleet } from "../../store/use-throttled-fleet";
 import { formatHeading, formatNumber, formatSeen } from "../format";
 import { batteryColor, STATUS_LABEL } from "../status";
 import { HistoryChart } from "./HistoryChart";
+import { RobotCommands } from "./RobotCommands";
 
 // Module-level so the charts' props stay stable and uPlot is only built once.
 const BATTERY_TICKS = [0, 50, 100];
@@ -108,6 +109,8 @@ function Details({
             <span className={stale ? "text-amber-300" : undefined}>{formatSeen(seenMsAgo)}</span>
           </Field>
         </dl>
+
+        <RobotCommands robot={robot} stale={stale} />
 
         <HistoryChart
           robotId={robot.id}
