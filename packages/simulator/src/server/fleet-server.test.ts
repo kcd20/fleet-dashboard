@@ -37,6 +37,15 @@ const isType =
     m.type === type;
 
 describe("fleet server", () => {
+  it("answers an HTTP health check on the same port", async () => {
+    server = await startFleetServer({ port: 0, robotCount: 3 });
+    await connect(server.port);
+    const res = await fetch(`http://localhost:${server.port}/healthz`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, robots: 3, clients: 1 });
+    expect((await fetch(`http://localhost:${server.port}/nope`)).status).toBe(404);
+  });
+
   it("sends a snapshot on connect, then deltas", async () => {
     server = await startFleetServer({ port: 0, robotCount: 10, seed: 1 });
     const client = await connect(server.port);

@@ -1,4 +1,6 @@
 import type { AckMessage, CommandMessage, ServerMessage } from "@fleet/shared";
+import { createServer } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { applyCommand, createSimulation, getSnapshot, tick } from "../engine";
 import { createChaos } from "./chaos";
@@ -46,10 +48,15 @@ export async function startFleetServer(options: FleetServerOptions): Promise<Fle
   let generation = 0;
   const timers = new Set<NodeJS.Timeout>();
 
-  const wss = new WebSocketServer({ port: options.port, maxPayload: 64 * 1024 });
+  // A plain HTTP server underneath the WebSocket one, so hosting platforms
+  // (Fly, Render, Railway) have an HTTP health check to probe.
+  const http = createServer((req, res) =>
+    respondToHttp(req, res, () => ({ robots: sim.robots.length, clients: wss.clients.size })),
+  );
+  const wss = new WebSocketServer({ server: http, maxPayload: 64 * 1024 });
   await new Promise<void>((resolve, reject) => {
-    wss.once("listening", resolve);
-    wss.once("error", reject);
+    http.once("error", reject);
+    http.listen(options.port, resolve);
   });
 
   const later = (ms: number, fn: () => void) => {
@@ -159,7 +166,7 @@ export async function startFleetServer(options: FleetServerOptions): Promise<Fle
     }
   }, tickMs);
 
-  const address = wss.address();
+  const address = http.address();
   const port = address !== null && typeof address === "object" ? address.port : options.port;
   log(
     `listening on ws://localhost:${port} with ${robotCount} robots${chaosOn ? " (CHAOS mode)" : ""}`,
@@ -172,9 +179,24 @@ export async function startFleetServer(options: FleetServerOptions): Promise<Fle
       clearInterval(loop);
       for (const timer of timers) clearTimeout(timer);
       for (const ws of wss.clients) ws.terminate();
-      return new Promise((resolve) => wss.close(() => resolve()));
+      wss.close();
+      return new Promise((resolve) => http.close(() => resolve()));
     },
   };
+}
+
+/** GET /healthz answers 200 with a little status; anything else is a 404. */
+function respondToHttp(
+  req: IncomingMessage,
+  res: ServerResponse,
+  status: () => { robots: number; clients: number },
+) {
+  if (req.method === "GET" && (req.url === "/healthz" || req.url === "/")) {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: true, ...status() }));
+    return;
+  }
+  res.writeHead(404).end();
 }
 
 function rawToString(data: WebSocket.RawData): string {

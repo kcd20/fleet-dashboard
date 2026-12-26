@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/coverage
+**/*.test.ts
+.git
+.github
+docs
+packages/web
+test-results
+playwright-report
+**/.env
+**/.env.*
+*.md

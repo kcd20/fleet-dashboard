@@ -14,11 +14,11 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/ws": "^8.18.2",
-    "tsx": "^4.23.16"
+    "@types/ws": "^8.18.2"
   },
   "dependencies": {
     "@fleet/shared": "workspace:*",
+    "tsx": "^4.23.16",
     "ws": "^8.23.4"
   }
 }
