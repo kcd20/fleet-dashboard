@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { RobotTable } from "./components/RobotTable";
+import { FleetList } from "./components/fleet-list/FleetList";
 import { TopBar } from "./components/TopBar";
 import type { FleetSource } from "./fleet-source";
 import { FleetMap } from "./map/FleetMap";
@@ -23,13 +23,7 @@ export function App({ source }: { source: FleetSource }) {
           aria-label="Fleet"
           className="flex w-96 shrink-0 flex-col border-l border-slate-800 bg-slate-900/40"
         >
-          <h2 className="px-4 pt-3 pb-2 text-xs font-semibold tracking-wider text-slate-400 uppercase">
-            Fleet
-          </h2>
-          {/* Temporary: the wide Phase 1 table scrolls sideways here until step 2's list replaces it. */}
-          <div className="min-h-0 flex-1 overflow-auto">
-            <RobotTable />
-          </div>
+          <FleetList />
         </aside>
       </div>
     </div>
